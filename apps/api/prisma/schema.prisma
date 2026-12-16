@@ -1,0 +1,529 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model FamilyGroup {
+  id         String   @id @default(uuid())
+  name       String
+  maxMembers Int      @default(4) @map("max_members")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  users           User[]
+  authTokens      AuthToken[]
+  passkeys        PasskeyCredential[]
+  patientProfile  PatientProfile?
+  vitalTypes      VitalType[]
+  vitalReadings   VitalReading[]
+  medicines       Medicine[]
+  doseLogs        DoseLog[]
+  pausePeriods    PausePeriod[]
+  stockItems      StockItem[]
+  stockLedgers    StockLedger[]
+  pillCounts      PillCount[]
+  symptomLogs     SymptomLog[]
+  alerts          Alert[]
+  notifications   Notification[]
+  reportFiles     ReportFile[]
+  reportSchedules ReportSchedule[]
+  auditLogs       AuditLog[]
+
+  @@map("family_groups")
+}
+
+model User {
+  id                    String    @id @default(uuid())
+  familyGroupId         String    @map("family_group_id")
+  name                  String
+  email                 String    @unique
+  passwordHash          String    @map("password_hash")
+  role                  String // patient | caregiver | viewer
+  phone                 String?
+  textSize              String    @default("standard") @map("text_size") // standard | large | xl
+  notificationPrefsJson String    @map("notification_prefs_json")
+  isActive              Boolean   @default(true) @map("is_active")
+  mustChangePassword    Boolean   @default(false) @map("must_change_password")
+  createdAt             DateTime  @default(now()) @map("created_at")
+  deactivatedAt         DateTime? @map("deactivated_at")
+
+  familyGroup        FamilyGroup         @relation(fields: [familyGroupId], references: [id], onDelete: Cascade)
+  sessions           Session[]
+  authTokens         AuthToken[]
+  passkeys           PasskeyCredential[]
+  webAuthnChallenges WebAuthnChallenge[]
+  notifications      Notification[]
+  auditLogs          AuditLog[]
+
+  @@index([familyGroupId])
+  @@map("users")
+}
+
+model Session {
+  id         String   @id @default(uuid())
+  userId     String   @map("user_id")
+  tokenHash  String   @unique @map("token_hash")
+  csrfToken  String   @map("csrf_token")
+  expiresAt  DateTime @map("expires_at")
+  lastSeenAt DateTime @default(now()) @map("last_seen_at")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("sessions")
+}
+
+model AuthToken {
+  id            String    @id @default(uuid())
+  familyGroupId String    @map("family_group_id")
+  userId        String?   @map("user_id")
+  email         String
+  inviteName    String?   @map("invite_name")
+  type          String // invite | password_reset
+  role          String? // caregiver | viewer (for invite)
+  tokenHash     String    @unique @map("token_hash")
+  expiresAt     DateTime  @map("expires_at")
+  usedAt        DateTime? @map("used_at")
+  createdBy     String?   @map("created_by")
+  createdAt     DateTime  @default(now()) @map("created_at")
+
+  familyGroup FamilyGroup @relation(fields: [familyGroupId], references: [id], onDelete: Cascade)
+  user        User?       @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([familyGroupId, type])
+  @@index([email, type])
+  @@map("auth_tokens")
+}
+
+model PasskeyCredential {
+  id            String    @id @default(uuid())
+  familyGroupId String    @map("family_group_id")
+  userId        String    @map("user_id")
+  credentialId  String    @unique @map("credential_id")
+  publicKey     String    @map("public_key") // base64url encoded COSE public key
+  counter       Int       @default(0)
+  deviceType    String    @map("device_type") // singleDevice | multiDevice
+  backedUp      Boolean   @default(false) @map("backed_up")
+  transportsJson String   @default("[]") @map("transports_json")
+  label         String
+  lastUsedAt    DateTime? @map("last_used_at")
+  createdAt     DateTime  @default(now()) @map("created_at")
+
+  familyGroup FamilyGroup @relation(fields: [familyGroupId], references: [id], onDelete: Cascade)
+  user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([familyGroupId])
+  @@map("passkey_credentials")
+}
+
+model WebAuthnChallenge {
+  id        String   @id @default(uuid())
+  userId    String?  @map("user_id")
+  type      String // registration | authentication
+  challenge String   @unique
+  expiresAt DateTime @map("expires_at")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user User? @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([expiresAt])
+  @@map("webauthn_challenges")
+}
+
+model PatientProfile {
+  id                   String   @id @default(uuid())
+  familyGroupId        String   @unique @map("family_group_id")
+  name                 String
+  dob                  String? // YYYY-MM-DD
+  bloodGroup           String?  @map("blood_group")
+  allergies            String?
+  emergencyContact     String?  @map("emergency_contact")
+  doctorInfo           String?  @map("doctor_info")
+  timezone             String   @default("Asia/Kolkata")
+  bpThresholdsJson     String   @map("bp_thresholds_json")
+  graceMinutes         Int      @default(60) @map("grace_minutes")
+  correctionWindowDays Int      @default(7) @map("correction_window_days")
+  defaultReorderDays   Int      @default(7) @map("default_reorder_days")
+  criticalStockDays    Int      @default(2) @map("critical_stock_days")
+  expiryWarningDays    Int      @default(30) @map("expiry_warning_days")
+  weeklyCountEnabled   Boolean  @default(true) @map("weekly_count_enabled")
+  weeklyCountDay       Int      @default(0) @map("weekly_count_day")
+  weeklyCountTime      String   @default("10:00") @map("weekly_count_time")
+  monthlyReportEnabled Boolean  @default(true) @map("monthly_report_enabled")
+  reportRetentionYears Int?     @map("report_retention_years")
+  preferredUnitsJson   String   @map("preferred_units_json")
+  doctorPrepQuestions  String?  @map("doctor_prep_questions")
+  needsNewPrescription Boolean  @default(false) @map("needs_new_prescription")
+  updatedAt            DateTime @updatedAt @map("updated_at")
+
+  familyGroup    FamilyGroup     @relation(fields: [familyGroupId], references: [id], onDelete: Cascade)
+  vitalTypes     VitalType[]
+  vitalReadings  VitalReading[]
+  medicines      Medicine[]
+  doseLogs       DoseLog[]
+  pausePeriods   PausePeriod[]
+  symptomLogs    SymptomLog[]
+  alerts         Alert[]
+  reportFiles    ReportFile[]
+  reportSchedule ReportSchedule?
+
+  @@map("patient_profiles")
+}
+
+model VitalType {
+  id            String   @id @default(uuid())
+  familyGroupId String   @map("family_group_id")
+  patientId     String   @map("patient_id")
+  key           String
+  name          String
+  unit          String
+  minPlausible  Float    @map("min_plausible")
+  maxPlausible  Float    @map("max_plausible")
+  normalMin     Float?   @map("normal_min")
+  normalMax     Float?   @map("normal_max")
+  isBuiltin     Boolean  @default(false) @map("is_builtin")
+  isActive      Boolean  @default(true) @map("is_active")
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  familyGroup FamilyGroup    @relation(fields: [familyGroupId], references: [id], onDelete: Cascade)
+  patient     PatientProfile @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  readings    VitalReading[]
+
+  @@unique([patientId, key])
+  @@index([familyGroupId, patientId])
+  @@map("vital_types")
+}
+
+model VitalReading {
+  id                String    @id @default(uuid())
+  familyGroupId     String    @map("family_group_id")
+  patientId         String    @map("patient_id")
+  vitalTypeId       String    @map("vital_type_id")
+  valuePrimary      Float     @map("value_primary")
+  valueSecondary    Float?    @map("value_secondary")
+  pulse             Int?
+  unit              String
+  measuredAt        DateTime  @map("measured_at")
+  context           String?
+  notes             String?
+  outOfRangeConfirm Boolean   @default(false) @map("out_of_range_confirmed")
+  recordedBy        String    @map("recorded_by")
+  createdAt         DateTime  @default(now()) @map("created_at")
+  updatedAt         DateTime  @updatedAt @map("updated_at")
+  deletedAt         DateTime? @map("deleted_at")
+
+  familyGroup FamilyGroup    @relation(fields: [familyGroupId], references: [id], onDelete: Cascade)
+  patient     PatientProfile @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  vitalType   VitalType      @relation(fields: [vitalTypeId], references: [id], onDelete: Restrict)
+
+  @@index([familyGroupId, patientId, measuredAt])
+  @@index([patientId, vitalTypeId, measuredAt])
+  @@map("vital_readings")
+}
+
+model Medicine {
+  id              String    @id @default(uuid())
+  familyGroupId   String    @map("family_group_id")
+  patientId       String    @map("patient_id")
+  name            String
+  genericName     String?   @map("generic_name")
+  strength        String
+  form            String // tablet | capsule | syrup | injection | drops | other
+  doseAmount      Decimal   @map("dose_amount")
+  doseUnit        String    @map("dose_unit")
+  timing          String    @default("any_time") // before_food | with_food | after_food | any_time
+  instructions    String?
+  prescriber      String?
+  pharmacy        String?
+  startDate       String    @map("start_date") // YYYY-MM-DD
+  endDate         String?   @map("end_date")
+  status          String    @default("active") // active | paused | stopped
+  notes           String?
+  photoStorageKey String?   @map("photo_storage_key")
+  photoMime       String?   @map("photo_mime")
+  recordedBy      String    @map("recorded_by")
+  createdAt       DateTime  @default(now()) @map("created_at")
+  updatedAt       DateTime  @updatedAt @map("updated_at")
+  deletedAt       DateTime? @map("deleted_at")
+
+  familyGroup  FamilyGroup     @relation(fields: [familyGroupId], references: [id], onDelete: Cascade)
+  patient      PatientProfile  @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  schedules    ScheduleEntry[]
+  stockItem    StockItem?
+  pausePeriods PausePeriod[]
+  alerts       Alert[]
+
+  @@index([familyGroupId, patientId, status])
+  @@map("medicines")
+}
+
+model ScheduleEntry {
+  id             String   @id @default(uuid())
+  medicineId     String   @map("medicine_id")
+  timeOfDay      String   @map("time_of_day") // HH:mm
+  daysOfWeekJson String   @map("days_of_week_json") // JSON array [0..6]
+  doseAmount     Decimal  @map("dose_amount")
+  isActive       Boolean  @default(true) @map("is_active")
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  medicine Medicine  @relation(fields: [medicineId], references: [id], onDelete: Cascade)
+  doseLogs DoseLog[]
+
+  @@index([medicineId, isActive])
+  @@map("schedule_entries")
+}
+
+model DoseLog {
+  id                      String    @id @default(uuid())
+  familyGroupId           String    @map("family_group_id")
+  patientId               String    @map("patient_id")
+  scheduleEntryId         String    @map("schedule_entry_id")
+  scheduledAt             DateTime  @map("scheduled_at")
+  localDate               String    @map("local_date") // YYYY-MM-DD in patient TZ
+  idempotencyKey          String    @unique @map("idempotency_key")
+  state                   String // scheduled | due | auto_taken | missed | skipped | late | extra | paused
+  source                  String // auto | correction | pill_count
+  reason                  String?
+  actualTime              DateTime? @map("actual_time")
+  stockApplied            Boolean   @default(false) @map("stock_applied")
+  correctionStockReversed Boolean   @default(false) @map("correction_stock_reversed")
+  isExtra                 Boolean   @default(false) @map("is_extra")
+  recordedBy              String?   @map("recorded_by")
+  correctedAt             DateTime? @map("corrected_at")
+  createdAt               DateTime  @default(now()) @map("created_at")
+
+  familyGroup   FamilyGroup    @relation(fields: [familyGroupId], references: [id], onDelete: Cascade)
+  patient       PatientProfile @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  scheduleEntry ScheduleEntry  @relation(fields: [scheduleEntryId], references: [id], onDelete: Cascade)
+  stockLedgers  StockLedger[]
+
+  @@unique([scheduleEntryId, scheduledAt])
+  @@index([patientId, localDate])
+  @@index([familyGroupId, patientId, scheduledAt])
+  @@map("dose_logs")
+}
+
+model PausePeriod {
+  id            String    @id @default(uuid())
+  familyGroupId String    @map("family_group_id")
+  patientId     String    @map("patient_id")
+  medicineId    String?   @map("medicine_id")
+  startDate     String    @map("start_date") // YYYY-MM-DD
+  endDate       String    @map("end_date")
+  reason        String
+  createdBy     String    @map("created_by")
+  createdAt     DateTime  @default(now()) @map("created_at")
+  cancelledAt   DateTime? @map("cancelled_at")
+
+  familyGroup FamilyGroup    @relation(fields: [familyGroupId], references: [id], onDelete: Cascade)
+  patient     PatientProfile @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  medicine    Medicine?      @relation(fields: [medicineId], references: [id], onDelete: Cascade)
+
+  @@index([familyGroupId, patientId, startDate, endDate])
+  @@map("pause_periods")
+}
+
+model StockItem {
+  id                   String    @id @default(uuid())
+  familyGroupId        String    @map("family_group_id")
+  medicineId           String    @unique @map("medicine_id")
+  quantity             Decimal
+  unit                 String
+  reorderThresholdDays Int       @default(7) @map("reorder_threshold_days")
+  expiryDate           String?   @map("expiry_date") // YYYY-MM-DD
+  pharmacy             String?
+  lastRefillDate       String?   @map("last_refill_date")
+  lastRefillQty        Decimal?  @map("last_refill_qty")
+  orderedAt            DateTime? @map("ordered_at")
+  expectedArrivalDate  String?   @map("expected_arrival_date")
+  updatedAt            DateTime  @updatedAt @map("updated_at")
+
+  familyGroup FamilyGroup   @relation(fields: [familyGroupId], references: [id], onDelete: Cascade)
+  medicine    Medicine      @relation(fields: [medicineId], references: [id], onDelete: Cascade)
+  ledgers     StockLedger[]
+  pillCounts  PillCount[]
+
+  @@index([familyGroupId])
+  @@map("stock_items")
+}
+
+model StockLedger {
+  id            String   @id @default(uuid())
+  familyGroupId String   @map("family_group_id")
+  stockItemId   String   @map("stock_item_id")
+  doseLogId     String?  @map("dose_log_id")
+  changeAmount  Decimal  @map("change_amount")
+  balanceAfter  Decimal  @map("balance_after")
+  source        String // auto | correction | weekly_count | manual | refill
+  reason        String
+  unitCost      Decimal? @map("unit_cost")
+  createdBy     String?  @map("created_by")
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  familyGroup FamilyGroup @relation(fields: [familyGroupId], references: [id], onDelete: Cascade)
+  stockItem   StockItem   @relation(fields: [stockItemId], references: [id], onDelete: Cascade)
+  doseLog     DoseLog?    @relation(fields: [doseLogId], references: [id], onDelete: SetNull)
+
+  @@index([stockItemId, createdAt])
+  @@map("stock_ledger")
+}
+
+model PillCount {
+  id               String    @id @default(uuid())
+  familyGroupId    String    @map("family_group_id")
+  stockItemId      String    @map("stock_item_id")
+  countedQuantity  Decimal   @map("counted_quantity")
+  expectedQuantity Decimal   @map("expected_quantity")
+  difference       Decimal
+  toleranceUsed    Decimal   @map("tolerance_used")
+  withinTolerance  Boolean   @map("within_tolerance")
+  outcome          String // accepted | missed_doses | extra_doses | miscounted | not_sure
+  reason           String?
+  countedBy        String    @map("counted_by")
+  countedAt        DateTime  @default(now()) @map("counted_at")
+  resolvedAt       DateTime? @map("resolved_at")
+  resolutionNote   String?   @map("resolution_note")
+
+  familyGroup FamilyGroup @relation(fields: [familyGroupId], references: [id], onDelete: Cascade)
+  stockItem   StockItem   @relation(fields: [stockItemId], references: [id], onDelete: Cascade)
+
+  @@index([stockItemId, countedAt])
+  @@map("pill_counts")
+}
+
+model SymptomLog {
+  id             String    @id @default(uuid())
+  familyGroupId  String    @map("family_group_id")
+  patientId      String    @map("patient_id")
+  symptom        String
+  isEmergency    Boolean   @default(false) @map("is_emergency")
+  notes          String?
+  emergencyAckAt DateTime? @map("emergency_ack_at")
+  recordedBy     String    @map("recorded_by")
+  createdAt      DateTime  @default(now()) @map("created_at")
+
+  familyGroup FamilyGroup    @relation(fields: [familyGroupId], references: [id], onDelete: Cascade)
+  patient     PatientProfile @relation(fields: [patientId], references: [id], onDelete: Cascade)
+
+  @@index([familyGroupId, patientId, createdAt])
+  @@map("symptom_logs")
+}
+
+model Alert {
+  id             String    @id @default(uuid())
+  familyGroupId  String    @map("family_group_id")
+  patientId      String    @map("patient_id")
+  type           String
+  severity       String // info | warning | critical
+  medicineId     String?   @map("medicine_id")
+  reportFileId   String?   @map("report_file_id")
+  message        String
+  dedupeKey      String    @unique @map("dedupe_key")
+  createdAt      DateTime  @default(now()) @map("created_at")
+  resolvedAt     DateTime? @map("resolved_at")
+  acknowledgedBy String?   @map("acknowledged_by")
+  acknowledgedAt DateTime? @map("acknowledged_at")
+
+  familyGroup   FamilyGroup    @relation(fields: [familyGroupId], references: [id], onDelete: Cascade)
+  patient       PatientProfile @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  medicine      Medicine?      @relation(fields: [medicineId], references: [id], onDelete: SetNull)
+  reportFile    ReportFile?    @relation(fields: [reportFileId], references: [id], onDelete: SetNull)
+  notifications Notification[]
+
+  @@index([patientId, resolvedAt, createdAt])
+  @@map("alerts")
+}
+
+model Notification {
+  id            String    @id @default(uuid())
+  familyGroupId String    @map("family_group_id")
+  userId        String    @map("user_id")
+  alertId       String    @map("alert_id")
+  channel       String // in_app | email | sms | whatsapp
+  status        String // sent | failed | acknowledged
+  sentAt        DateTime  @default(now()) @map("sent_at")
+  readAt        DateTime? @map("read_at")
+  error         String?
+
+  familyGroup FamilyGroup @relation(fields: [familyGroupId], references: [id], onDelete: Cascade)
+  user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  alert       Alert       @relation(fields: [alertId], references: [id], onDelete: Cascade)
+
+  @@index([userId, readAt, sentAt])
+  @@map("notifications")
+}
+
+model ReportFile {
+  id                String    @id @default(uuid())
+  familyGroupId     String    @map("family_group_id")
+  patientId         String    @map("patient_id")
+  title             String
+  note              String?
+  reportType        String    @map("report_type") // manual | monthly_auto
+  periodStart       String    @map("period_start") // YYYY-MM-DD
+  periodEnd         String    @map("period_end")
+  paramsJson        String    @map("params_json")
+  version           Int       @default(1)
+  storageKey        String    @unique @map("storage_key")
+  fileSizeBytes     Int       @map("file_size_bytes")
+  pageCount         Int       @map("page_count")
+  sha256            String
+  isPinned          Boolean   @default(false) @map("is_pinned")
+  retentionWarnedAt DateTime? @map("retention_warned_at")
+  createdBy         String    @map("created_by")
+  createdAt         DateTime  @default(now()) @map("created_at")
+  deletedAt         DateTime? @map("deleted_at")
+  restoreUntil      DateTime? @map("restore_until")
+
+  familyGroup FamilyGroup    @relation(fields: [familyGroupId], references: [id], onDelete: Cascade)
+  patient     PatientProfile @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  alerts      Alert[]
+
+  @@index([patientId, deletedAt, createdAt])
+  @@map("report_files")
+}
+
+model ReportSchedule {
+  id              String    @id @default(uuid())
+  familyGroupId   String    @map("family_group_id")
+  patientId       String    @unique @map("patient_id")
+  frequency       String    @default("monthly")
+  runDay          Int       @default(1) @map("run_day")
+  runTime         String    @default("07:00") @map("run_time")
+  sectionsJson    String    @map("sections_json")
+  emailAttachment Boolean   @default(false) @map("email_attachment")
+  isActive        Boolean   @default(true) @map("is_active")
+  lastRunMonth    String?   @map("last_run_month") // YYYY-MM
+  retryCount      Int       @default(0) @map("retry_count")
+  nextRetryAt     DateTime? @map("next_retry_at")
+  lastError       String?   @map("last_error")
+
+  familyGroup FamilyGroup    @relation(fields: [familyGroupId], references: [id], onDelete: Cascade)
+  patient     PatientProfile @relation(fields: [patientId], references: [id], onDelete: Cascade)
+
+  @@map("report_schedules")
+}
+
+model AuditLog {
+  id            String   @id @default(uuid())
+  familyGroupId String   @map("family_group_id")
+  userId        String?  @map("user_id")
+  action        String
+  entity        String
+  entityId      String?  @map("entity_id")
+  detailsJson   String   @default("{}") @map("details_json")
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  familyGroup FamilyGroup @relation(fields: [familyGroupId], references: [id], onDelete: Cascade)
+  user        User?       @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([familyGroupId, createdAt])
+  @@index([entity, entityId])
+  @@map("audit_logs")
+}

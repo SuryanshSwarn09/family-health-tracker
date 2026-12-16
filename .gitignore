@@ -1,0 +1,37 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Build output
+dist/
+build/
+*.tsbuildinfo
+
+# Environment & secrets
+.env
+.env.local
+.env.*.local
+!.env.example
+
+# Local database & private encrypted storage
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+apps/api/prisma/dev.db*
+apps/api/prisma/test*.db*
+storage/
+dev-outbox/
+backups/
+
+# Testing & logs
+coverage/
+playwright-report/
+test-results/
+*.log
+
+# OS & editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

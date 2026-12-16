@@ -1,0 +1,21 @@
+{
+  "name": "family-health-tracker",
+  "private": true,
+  "version": "0.1.0",
+  "packageManager": "pnpm@12.18.0",
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "scripts": {
+    "dev": "pnpm --parallel --filter @fht/shared --filter @fht/api --filter @fht/web dev",
+    "dev:api": "pnpm --filter @fht/api dev",
+    "dev:web": "pnpm --filter @fht/web dev",
+    "build": "pnpm --filter @fht/shared build && pnpm --filter @fht/api build && pnpm --filter @fht/web build",
+    "typecheck": "pnpm -r typecheck",
+    "test": "pnpm -r test",
+    "db:generate": "pnpm --filter @fht/api db:generate",
+    "db:migrate": "pnpm --filter @fht/api db:migrate",
+    "db:seed": "pnpm --filter @fht/api db:seed",
+    "db:parity": "node scripts/check-schema-parity.mjs"
+  }
+}

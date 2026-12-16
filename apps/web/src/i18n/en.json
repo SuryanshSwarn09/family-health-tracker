@@ -1,0 +1,58 @@
+{
+  "app": {
+    "name": "Family Health Tracker",
+    "tagline": "Personal health tracking and family coordination"
+  },
+  "nav": {
+    "dashboard": "Home",
+    "vitals": "Vitals",
+    "trends": "Trends",
+    "timetable": "Timetable",
+    "medicines": "Medicines",
+    "stock": "Stock",
+    "reports": "Reports",
+    "library": "Library",
+    "alerts": "Alerts",
+    "family": "Family",
+    "settings": "Settings",
+    "audit": "Audit Log",
+    "logout": "Sign out"
+  },
+  "auth": {
+    "signInTitle": "Sign in",
+    "signInSubtitle": "Access your family's health tracker securely.",
+    "email": "Email address",
+    "password": "Password",
+    "signInButton": "Sign in",
+    "passkeyButton": "Sign in with Fingerprint / Passkey",
+    "passkeyUnsupported": "This browser or device does not support passkeys.",
+    "forgotPassword": "Forgot password?",
+    "forgotTitle": "Reset your password",
+    "forgotSubtitle": "Enter your email and we will send a password reset link.",
+    "sendReset": "Send reset link",
+    "backToLogin": "Back to sign in",
+    "acceptInviteTitle": "Join your family group",
+    "acceptInviteSubtitle": "Choose your name and a strong password to finish setting up your account.",
+    "resetTitle": "Choose a new password",
+    "forceChangeTitle": "Change your temporary password",
+    "forceChangeSubtitle": "For your safety, please replace the one-time password before using the app.",
+    "currentPassword": "Current password",
+    "newPassword": "New password",
+    "confirmPassword": "Confirm new password",
+    "savePassword": "Save password",
+    "passwordHint": "At least 10 characters with uppercase, lowercase, and a number."
+  },
+  "roles": {
+    "patient": "Patient (Admin)",
+    "caregiver": "Caregiver",
+    "viewer": "Viewer"
+  },
+  "common": {
+    "loading": "Loading...",
+    "save": "Save",
+    "cancel": "Cancel",
+    "delete": "Delete",
+    "remove": "Remove",
+    "comingSoon": "Coming in Phase {{phase}}"
+  }
+}
