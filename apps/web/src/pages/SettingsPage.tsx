@@ -85,6 +85,8 @@ export function SettingsPage() {
           doctorInfo: profile.doctorInfo || null,
           timezone: profile.timezone,
           maxFamilyMembers: profile.maxFamilyMembers,
+          preferredUnits: profile.preferredUnits,
+          bpThresholds: profile.bpThresholds,
         },
       });
       setProfile(data.profile);
@@ -282,6 +284,103 @@ export function SettingsPage() {
                 onChange={(e) => setProfile({ ...profile, allergies: e.target.value || null })}
                 className="mt-1 w-full rounded-lg border border-slate-300 p-3"
               />
+            </div>
+
+            <div className="sm:col-span-2 border-t border-slate-200 pt-4">
+              <h4 className="text-sm font-semibold text-slate-900">Preferred Measurement Units</h4>
+              <p className="text-xs text-slate-600">Readings keep their entered unit and convert automatically in history, charts, and exports.</p>
+              <div className="mt-3 grid gap-3 sm:grid-cols-3">
+                <div>
+                  <label htmlFor="unit-sugar" className="block text-xs font-medium text-slate-700">Blood sugar</label>
+                  <select
+                    id="unit-sugar"
+                    value={profile.preferredUnits.bloodSugar}
+                    onChange={(e) =>
+                      setProfile({
+                        ...profile,
+                        preferredUnits: { ...profile.preferredUnits, bloodSugar: e.target.value as 'mg/dL' | 'mmol/L' },
+                      })
+                    }
+                    className="mt-1 min-h-10 w-full rounded-lg border border-slate-300 bg-white px-2.5 text-sm"
+                  >
+                    <option value="mg/dL">mg/dL</option>
+                    <option value="mmol/L">mmol/L</option>
+                  </select>
+                </div>
+                <div>
+                  <label htmlFor="unit-weight" className="block text-xs font-medium text-slate-700">Weight</label>
+                  <select
+                    id="unit-weight"
+                    value={profile.preferredUnits.weight}
+                    onChange={(e) =>
+                      setProfile({
+                        ...profile,
+                        preferredUnits: { ...profile.preferredUnits, weight: e.target.value as 'kg' | 'lb' },
+                      })
+                    }
+                    className="mt-1 min-h-10 w-full rounded-lg border border-slate-300 bg-white px-2.5 text-sm"
+                  >
+                    <option value="kg">kg</option>
+                    <option value="lb">lb</option>
+                  </select>
+                </div>
+                <div>
+                  <label htmlFor="unit-temp" className="block text-xs font-medium text-slate-700">Temperature</label>
+                  <select
+                    id="unit-temp"
+                    value={profile.preferredUnits.temperature}
+                    onChange={(e) =>
+                      setProfile({
+                        ...profile,
+                        preferredUnits: { ...profile.preferredUnits, temperature: e.target.value as 'C' | 'F' },
+                      })
+                    }
+                    className="mt-1 min-h-10 w-full rounded-lg border border-slate-300 bg-white px-2.5 text-sm"
+                  >
+                    <option value="C">°C</option>
+                    <option value="F">°F</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <div className="sm:col-span-2 border-t border-slate-200 pt-4">
+              <h4 className="text-sm font-semibold text-slate-900">Blood Pressure Thresholds (AHA 2017 defaults)</h4>
+              <p className="text-xs text-slate-600">Adjust only if your doctor gives you different target numbers.</p>
+              <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
+                <div>
+                  <label htmlFor="bp-el-min" className="block text-xs font-medium text-slate-700">Elevated sys min</label>
+                  <input id="bp-el-min" type="number" value={profile.bpThresholds.elevatedSysMin} onChange={(e) => setProfile({ ...profile, bpThresholds: { ...profile.bpThresholds, elevatedSysMin: Number(e.target.value) } })} className="mt-1 min-h-10 w-full rounded-lg border border-slate-300 px-2.5 text-sm" />
+                </div>
+                <div>
+                  <label htmlFor="bp-el-max" className="block text-xs font-medium text-slate-700">Elevated sys max</label>
+                  <input id="bp-el-max" type="number" value={profile.bpThresholds.elevatedSysMax} onChange={(e) => setProfile({ ...profile, bpThresholds: { ...profile.bpThresholds, elevatedSysMax: Number(e.target.value) } })} className="mt-1 min-h-10 w-full rounded-lg border border-slate-300 px-2.5 text-sm" />
+                </div>
+                <div>
+                  <label htmlFor="bp-s1-sys" className="block text-xs font-medium text-slate-700">Stage 1 sys ≥</label>
+                  <input id="bp-s1-sys" type="number" value={profile.bpThresholds.stage1SysMin} onChange={(e) => setProfile({ ...profile, bpThresholds: { ...profile.bpThresholds, stage1SysMin: Number(e.target.value) } })} className="mt-1 min-h-10 w-full rounded-lg border border-slate-300 px-2.5 text-sm" />
+                </div>
+                <div>
+                  <label htmlFor="bp-s1-dia" className="block text-xs font-medium text-slate-700">Stage 1 dia ≥</label>
+                  <input id="bp-s1-dia" type="number" value={profile.bpThresholds.stage1DiaMin} onChange={(e) => setProfile({ ...profile, bpThresholds: { ...profile.bpThresholds, stage1DiaMin: Number(e.target.value) } })} className="mt-1 min-h-10 w-full rounded-lg border border-slate-300 px-2.5 text-sm" />
+                </div>
+                <div>
+                  <label htmlFor="bp-s2-sys" className="block text-xs font-medium text-slate-700">Stage 2 sys ≥</label>
+                  <input id="bp-s2-sys" type="number" value={profile.bpThresholds.stage2SysMin} onChange={(e) => setProfile({ ...profile, bpThresholds: { ...profile.bpThresholds, stage2SysMin: Number(e.target.value) } })} className="mt-1 min-h-10 w-full rounded-lg border border-slate-300 px-2.5 text-sm" />
+                </div>
+                <div>
+                  <label htmlFor="bp-s2-dia" className="block text-xs font-medium text-slate-700">Stage 2 dia ≥</label>
+                  <input id="bp-s2-dia" type="number" value={profile.bpThresholds.stage2DiaMin} onChange={(e) => setProfile({ ...profile, bpThresholds: { ...profile.bpThresholds, stage2DiaMin: Number(e.target.value) } })} className="mt-1 min-h-10 w-full rounded-lg border border-slate-300 px-2.5 text-sm" />
+                </div>
+                <div>
+                  <label htmlFor="bp-cr-sys" className="block text-xs font-medium text-slate-700">Crisis sys &gt;</label>
+                  <input id="bp-cr-sys" type="number" value={profile.bpThresholds.crisisSysAbove} onChange={(e) => setProfile({ ...profile, bpThresholds: { ...profile.bpThresholds, crisisSysAbove: Number(e.target.value) } })} className="mt-1 min-h-10 w-full rounded-lg border border-slate-300 px-2.5 text-sm" />
+                </div>
+                <div>
+                  <label htmlFor="bp-cr-dia" className="block text-xs font-medium text-slate-700">Crisis dia &gt;</label>
+                  <input id="bp-cr-dia" type="number" value={profile.bpThresholds.crisisDiaAbove} onChange={(e) => setProfile({ ...profile, bpThresholds: { ...profile.bpThresholds, crisisDiaAbove: Number(e.target.value) } })} className="mt-1 min-h-10 w-full rounded-lg border border-slate-300 px-2.5 text-sm" />
+                </div>
+              </div>
             </div>
             <div className="sm:col-span-2">
               <button type="submit" className="min-h-11 rounded-lg bg-teal-700 px-5 font-semibold text-white hover:bg-teal-800">

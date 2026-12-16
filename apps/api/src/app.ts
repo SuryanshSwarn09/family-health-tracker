@@ -10,6 +10,7 @@ import { authRouter } from './modules/auth/routes.js';
 import { devRouter } from './modules/dev/routes.js';
 import { familyRouter } from './modules/family/routes.js';
 import { profileRouter } from './modules/profile/routes.js';
+import { vitalsRouter } from './modules/vitals/routes.js';
 
 export function createApp() {
   const env = getEnv();
@@ -42,6 +43,7 @@ export function createApp() {
   app.use('/api/v1', generalApiRateLimiter);
   app.use('/api/v1/auth', authRouter);
   app.use('/api/v1/family', familyRouter);
+  app.use('/api/v1/vitals', vitalsRouter);
   app.use('/api/v1', profileRouter);
   app.use('/api/v1/audit', auditRouter);
 

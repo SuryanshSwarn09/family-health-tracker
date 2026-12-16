@@ -42,6 +42,7 @@ import {
   verifyAndSavePasskeyRegistration,
   verifyPasskeyLogin,
 } from './passkey.js';
+import { ensureBuiltinVitalTypes } from '../vitals/service.js';
 
 export const authRouter = Router();
 
@@ -348,7 +349,7 @@ authRouter.post(
       const group = await tx.familyGroup.create({
         data: { name: input.familyName, maxMembers: env.MAX_FAMILY_MEMBERS },
       });
-      await tx.patientProfile.create({
+      const patientProfile = await tx.patientProfile.create({
         data: {
           familyGroupId: group.id,
           name: input.patientName,
@@ -362,6 +363,7 @@ authRouter.post(
           preferredUnitsJson: JSON.stringify(DEFAULT_PREFERRED_UNITS),
         },
       });
+      await ensureBuiltinVitalTypes(tx, group.id, patientProfile.id);
       const user = await tx.user.create({
         data: {
           familyGroupId: group.id,

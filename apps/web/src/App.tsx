@@ -6,6 +6,7 @@ import { ComingSoonPage } from './pages/ComingSoonPage';
 import { DashboardPage } from './pages/DashboardPage';
 import { FamilyPage } from './pages/FamilyPage';
 import { SettingsPage } from './pages/SettingsPage';
+import { VitalsPage } from './pages/VitalsPage';
 import { AcceptInvitePage } from './pages/auth/AcceptInvitePage';
 import { ForceChangePasswordPage } from './pages/auth/ForceChangePasswordPage';
 import { ForgotPasswordPage } from './pages/auth/ForgotPasswordPage';
@@ -63,7 +64,7 @@ export function App() {
         }
       >
         <Route path="/" element={<DashboardPage />} />
-        <Route path="/vitals" element={<ComingSoonPage title="Vitals" phase={2} />} />
+        <Route path="/vitals" element={<VitalsPage />} />
         <Route path="/trends" element={<ComingSoonPage title="Trends" phase={7} />} />
         <Route path="/medicines" element={<ComingSoonPage title="Medicines" phase={3} />} />
         <Route path="/timetable" element={<ComingSoonPage title="Today's Timetable" phase={4} />} />

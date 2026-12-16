@@ -1,9 +1,9 @@
 # STATE — Family Health & Medication Tracker
 
 ## Current Position
-- **Stage:** Phase 1 complete and verified; paused for user review before Phase 2.
-- **Last Completed:** Phase 1 — monorepo, Prisma SQLite+Postgres parity schemas, initial migration, demo seed, auth + CSRF + RBAC + tenant isolation + invites + WebAuthn Passkeys + responsive web shell.
-- **Next Action:** Upon user go-ahead, begin Phase 2 (Vitals Tracking).
+- **Stage:** Phase 2 complete and verified; paused for user review before Phase 3.
+- **Last Completed:** Phase 2 — shared BP/unit helpers (13/13 tests), API vitals routes/CSV/crisis alerts (10/10 tests), 87 seeded readings across 30 days, VitalsPage + AddVitalModal + Dashboard quick BP + Settings BP thresholds/units.
+- **Next Action:** Upon user go-ahead, begin Phase 3 (Medicines CRUD, schedules, pause periods, AES-256-GCM encrypted photo storage).
 
 ## Environment Facts
 - OS: Windows (PowerShell 5.1 — no `&&` / `||` chaining)

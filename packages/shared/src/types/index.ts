@@ -93,3 +93,53 @@ export interface ApiErrorBody {
     details?: unknown;
   };
 }
+
+export interface VitalTypeDto {
+  id: string;
+  key: string;
+  name: string;
+  unit: string;
+  allowedUnits: string[];
+  preferredUnit: string;
+  minPlausible: number;
+  maxPlausible: number;
+  normalMin: number | null;
+  normalMax: number | null;
+  isBuiltin: boolean;
+  isActive: boolean;
+}
+
+export interface BpClassificationDto {
+  category: 'normal' | 'elevated' | 'stage1' | 'stage2' | 'crisis';
+  label: string;
+  isCrisis: boolean;
+  message: string;
+  emergencyNote: string | null;
+}
+
+export interface VitalReadingDto {
+  id: string;
+  vitalTypeId: string;
+  vitalKey: string;
+  vitalName: string;
+  valuePrimary: number;
+  valueSecondary: number | null;
+  pulse: number | null;
+  unit: string;
+  displayValuePrimary: number;
+  displayUnit: string;
+  measuredAt: string;
+  context: string | null;
+  notes: string | null;
+  outOfRangeConfirm: boolean;
+  recordedBy: string;
+  recordedByName: string;
+  createdAt: string;
+  updatedAt: string;
+  bpClassification: BpClassificationDto | null;
+}
+
+export interface VitalSummaryItemDto {
+  vitalType: VitalTypeDto;
+  latest: VitalReadingDto | null;
+}

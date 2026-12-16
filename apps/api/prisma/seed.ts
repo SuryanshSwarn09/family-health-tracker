@@ -6,6 +6,163 @@ import {
 import { getEnv } from '../src/config/env.js';
 import { generateTemporaryPassword, hashPassword } from '../src/lib/crypto.js';
 import { getPrisma, disconnectPrisma } from '../src/lib/prisma.js';
+import { ensureBuiltinVitalTypes } from '../src/modules/vitals/service.js';
+
+async function seedDemoVitals(
+  prisma: ReturnType<typeof getPrisma>,
+  familyGroupId: string,
+  patientId: string,
+  patientUserId: string,
+) {
+  await ensureBuiltinVitalTypes(prisma, familyGroupId, patientId);
+
+  const existingReadings = await prisma.vitalReading.count({ where: { patientId } });
+  if (existingReadings > 0) {
+    console.log(`Vitals already seeded (${existingReadings} readings). Skipping.`);
+    return;
+  }
+
+  const types = await prisma.vitalType.findMany({ where: { patientId } });
+  const typeByKey = new Map(types.map((t) => [t.key, t]));
+  const bpType = typeByKey.get('blood_pressure');
+  const hrType = typeByKey.get('heart_rate');
+  const wtType = typeByKey.get('weight');
+  const bgType = typeByKey.get('blood_sugar');
+  const tmpType = typeByKey.get('temperature');
+  const spo2Type = typeByKey.get('spo2');
+
+  const now = new Date();
+  const readings: Parameters<typeof prisma.vitalReading.createMany>[0]['data'] = [];
+
+  for (let daysAgo = 29; daysAgo >= 0; daysAgo--) {
+    const base = new Date(now);
+    base.setUTCDate(base.getUTCDate() - daysAgo);
+
+    if (bpType) {
+      // Deterministic, realistic variation spanning normal, elevated, stage 1, and occasional stage 2
+      const morningTime = new Date(base);
+      morningTime.setUTCHours(2, 30 + (daysAgo % 15), 0, 0); // ~08:00 IST
+      const eveningTime = new Date(base);
+      eveningTime.setUTCHours(14, 15 + (daysAgo % 20), 0, 0); // ~19:45 IST
+
+      const wave = Math.sin(daysAgo * 0.45);
+      const mSys = Math.round(126 + wave * 12 + (daysAgo % 5 === 0 ? 10 : 0));
+      const mDia = Math.round(78 + wave * 7 + (daysAgo % 6 === 0 ? 6 : 0));
+      const mPulse = Math.round(70 + (daysAgo % 8));
+
+      readings.push({
+        familyGroupId,
+        patientId,
+        vitalTypeId: bpType.id,
+        valuePrimary: mSys,
+        valueSecondary: mDia,
+        pulse: mPulse,
+        unit: 'mmHg',
+        measuredAt: morningTime,
+        context: 'morning',
+        notes: daysAgo % 7 === 0 ? 'Measured seated after 5 min rest' : null,
+        outOfRangeConfirm: false,
+        recordedBy: patientUserId,
+      });
+
+      const eSys = Math.round(130 + wave * 11);
+      const eDia = Math.round(80 + wave * 6);
+      const ePulse = Math.round(73 + (daysAgo % 7));
+      readings.push({
+        familyGroupId,
+        patientId,
+        vitalTypeId: bpType.id,
+        valuePrimary: eSys,
+        valueSecondary: eDia,
+        pulse: ePulse,
+        unit: 'mmHg',
+        measuredAt: eveningTime,
+        context: 'evening',
+        notes: null,
+        outOfRangeConfirm: false,
+        recordedBy: patientUserId,
+      });
+    }
+
+    if (wtType && daysAgo % 5 === 0) {
+      const wtTime = new Date(base);
+      wtTime.setUTCHours(2, 0, 0, 0);
+      readings.push({
+        familyGroupId,
+        patientId,
+        vitalTypeId: wtType.id,
+        valuePrimary: Number((66.8 - (29 - daysAgo) * 0.02 + (daysAgo % 3 === 0 ? 0.3 : -0.1)).toFixed(1)),
+        unit: 'kg',
+        measuredAt: wtTime,
+        context: 'morning',
+        recordedBy: patientUserId,
+      });
+    }
+
+    if (bgType && daysAgo % 4 === 0) {
+      const bgTime = new Date(base);
+      bgTime.setUTCHours(2, 15, 0, 0);
+      readings.push({
+        familyGroupId,
+        patientId,
+        vitalTypeId: bgType.id,
+        valuePrimary: 102 + (daysAgo % 25),
+        unit: 'mg/dL',
+        measuredAt: bgTime,
+        context: 'before_medicine',
+        recordedBy: patientUserId,
+      });
+    }
+
+    if (hrType && daysAgo % 6 === 0) {
+      const hrTime = new Date(base);
+      hrTime.setUTCHours(10, 0, 0, 0);
+      readings.push({
+        familyGroupId,
+        patientId,
+        vitalTypeId: hrType.id,
+        valuePrimary: 68 + (daysAgo % 12),
+        unit: 'bpm',
+        measuredAt: hrTime,
+        context: 'resting',
+        recordedBy: patientUserId,
+      });
+    }
+
+    if (tmpType && daysAgo % 10 === 0) {
+      const tTime = new Date(base);
+      tTime.setUTCHours(11, 0, 0, 0);
+      readings.push({
+        familyGroupId,
+        patientId,
+        vitalTypeId: tmpType.id,
+        valuePrimary: Number((36.5 + (daysAgo % 3) * 0.1).toFixed(1)),
+        unit: 'C',
+        measuredAt: tTime,
+        context: 'resting',
+        recordedBy: patientUserId,
+      });
+    }
+
+    if (spo2Type && daysAgo % 7 === 0) {
+      const sTime = new Date(base);
+      sTime.setUTCHours(11, 30, 0, 0);
+      readings.push({
+        familyGroupId,
+        patientId,
+        vitalTypeId: spo2Type.id,
+        valuePrimary: 97 + (daysAgo % 3),
+        unit: '%',
+        measuredAt: sTime,
+        context: 'resting',
+        recordedBy: patientUserId,
+      });
+    }
+  }
+
+  await prisma.vitalReading.createMany({ data: readings });
+  console.log(`Seeded ${readings.length} vital readings across 30 days.`);
+}
 
 async function main() {
   const env = getEnv();
@@ -17,11 +174,19 @@ async function main() {
 
   const existingPatient = await prisma.user.findUnique({
     where: { email: patientEmail },
-    include: { familyGroup: true },
+    include: { familyGroup: { include: { patientProfile: true } } },
   });
 
   if (existingPatient) {
-    console.log(`Seed already applied for ${patientEmail} (family group: ${existingPatient.familyGroupId}). Skipping user creation.`);
+    console.log(`Seed already applied for ${patientEmail} (family group: ${existingPatient.familyGroupId}). Ensuring Phase 2 vitals seed.`);
+    if (existingPatient.familyGroup.patientProfile) {
+      await seedDemoVitals(
+        prisma,
+        existingPatient.familyGroupId,
+        existingPatient.familyGroup.patientProfile.id,
+        existingPatient.id,
+      );
+    }
     return;
   }
 
@@ -39,7 +204,7 @@ async function main() {
       },
     });
 
-    await tx.patientProfile.create({
+    const profile = await tx.patientProfile.create({
       data: {
         familyGroupId: group.id,
         name: 'Asha Rao',
@@ -71,8 +236,9 @@ async function main() {
       { email: 'viewer@family.local', name: 'Vikram Rao', role: 'viewer', passwordHash: memberHash },
     ];
 
+    let patientUserId = '';
     for (const acc of accounts) {
-      await tx.user.create({
+      const created = await tx.user.create({
         data: {
           familyGroupId: group.id,
           name: acc.name,
@@ -84,6 +250,7 @@ async function main() {
           mustChangePassword: true,
         },
       });
+      if (acc.role === 'patient') patientUserId = created.id;
     }
 
     await tx.auditLog.create({
@@ -92,12 +259,14 @@ async function main() {
         action: 'seed_initialized',
         entity: 'FamilyGroup',
         entityId: group.id,
-        detailsJson: JSON.stringify({ phase: 1, accounts: accounts.length }),
+        detailsJson: JSON.stringify({ phase: 2, accounts: accounts.length }),
       },
     });
 
-    return { groupId: group.id, accounts };
+    return { groupId: group.id, patientId: profile.id, patientUserId, accounts };
   });
+
+  await seedDemoVitals(prisma, result.groupId, result.patientId, result.patientUserId);
 
   console.log('\n=== Demo Family Seed Created ===');
   console.log(`Family Group ID: ${result.groupId}`);
