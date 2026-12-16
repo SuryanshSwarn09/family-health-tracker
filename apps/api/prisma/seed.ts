@@ -164,6 +164,163 @@ async function seedDemoVitals(
   console.log(`Seeded ${readings.length} vital readings across 30 days.`);
 }
 
+async function seedDemoMedicines(
+  prisma: ReturnType<typeof getPrisma>,
+  familyGroupId: string,
+  patientId: string,
+  patientUserId: string,
+) {
+  const existing = await prisma.medicine.count({ where: { patientId } });
+  if (existing > 0) {
+    console.log(`Medicines already seeded (${existing}). Skipping.`);
+    return;
+  }
+
+  const startD = new Date();
+  startD.setUTCDate(startD.getUTCDate() - 35);
+  const startDate = startD.toISOString().slice(0, 10);
+
+  const expirySoon = new Date();
+  expirySoon.setUTCDate(expirySoon.getUTCDate() + 18);
+  const expirySoonStr = expirySoon.toISOString().slice(0, 10);
+
+  const expiryFar = new Date();
+  expiryFar.setUTCDate(expiryFar.getUTCDate() + 240);
+  const expiryFarStr = expiryFar.toISOString().slice(0, 10);
+
+  const defs = [
+    {
+      name: 'Amlodipine',
+      genericName: 'Amlodipine besylate',
+      strength: '5 mg',
+      form: 'tablet',
+      doseAmount: 1,
+      doseUnit: 'tablet',
+      timing: 'after_food',
+      times: ['08:00'],
+      startingStock: 5, // triggers low-stock alert (< 7 days left)
+      reorderDays: 7,
+      expiryDate: expirySoonStr,
+      pharmacy: 'City Care Pharmacy',
+      prescriber: 'Dr. Meera Nair',
+      notes: 'Blood pressure support — morning dose',
+    },
+    {
+      name: 'Metformin',
+      genericName: 'Metformin hydrochloride',
+      strength: '500 mg',
+      form: 'tablet',
+      doseAmount: 1,
+      doseUnit: 'tablet',
+      timing: 'with_food',
+      times: ['08:00', '20:00'],
+      startingStock: 42,
+      reorderDays: 7,
+      expiryDate: expiryFarStr,
+      pharmacy: 'City Care Pharmacy',
+      prescriber: 'Dr. Meera Nair',
+      notes: 'Take with breakfast and dinner',
+    },
+    {
+      name: 'Atorvastatin',
+      genericName: 'Atorvastatin calcium',
+      strength: '10 mg',
+      form: 'tablet',
+      doseAmount: 1,
+      doseUnit: 'tablet',
+      timing: 'after_food',
+      times: ['21:00'],
+      startingStock: 26,
+      reorderDays: 7,
+      expiryDate: expiryFarStr,
+      pharmacy: 'City Care Pharmacy',
+      prescriber: 'Dr. Meera Nair',
+      notes: 'Evening cholesterol medicine',
+    },
+  ];
+
+  let firstMedId = '';
+  for (const d of defs) {
+    const med = await prisma.medicine.create({
+      data: {
+        familyGroupId,
+        patientId,
+        name: d.name,
+        genericName: d.genericName,
+        strength: d.strength,
+        form: d.form,
+        doseAmount: d.doseAmount,
+        doseUnit: d.doseUnit,
+        timing: d.timing,
+        prescriber: d.prescriber,
+        pharmacy: d.pharmacy,
+        startDate,
+        status: 'active',
+        notes: d.notes,
+        recordedBy: patientUserId,
+      },
+    });
+    if (!firstMedId) firstMedId = med.id;
+
+    for (const time of d.times) {
+      await prisma.scheduleEntry.create({
+        data: {
+          medicineId: med.id,
+          timeOfDay: time,
+          daysOfWeekJson: JSON.stringify([0, 1, 2, 3, 4, 5, 6]),
+          doseAmount: d.doseAmount,
+          isActive: true,
+        },
+      });
+    }
+
+    const stock = await prisma.stockItem.create({
+      data: {
+        familyGroupId,
+        medicineId: med.id,
+        quantity: d.startingStock,
+        unit: d.doseUnit,
+        reorderThresholdDays: d.reorderDays,
+        expiryDate: d.expiryDate,
+        pharmacy: d.pharmacy,
+        lastRefillDate: startDate,
+        lastRefillQty: d.startingStock,
+      },
+    });
+
+    await prisma.stockLedger.create({
+      data: {
+        familyGroupId,
+        stockItemId: stock.id,
+        changeAmount: d.startingStock,
+        balanceAfter: d.startingStock,
+        source: 'refill',
+        reason: 'Initial demo stock',
+        createdBy: patientUserId,
+      },
+    });
+  }
+
+  // 1 historical pause period (12 to 10 days ago)
+  const pStart = new Date();
+  pStart.setUTCDate(pStart.getUTCDate() - 12);
+  const pEnd = new Date();
+  pEnd.setUTCDate(pEnd.getUTCDate() - 10);
+  await prisma.pausePeriod.create({
+    data: {
+      familyGroupId,
+      patientId,
+      medicineId: null,
+      startDate: pStart.toISOString().slice(0, 10),
+      endDate: pEnd.toISOString().slice(0, 10),
+      reason: 'Sample family travel pause',
+      createdBy: patientUserId,
+    },
+  });
+
+  console.log(`Seeded 3 sample medicines and 1 sample pause period.`);
+}
+
 async function main() {
   const env = getEnv();
   const prisma = getPrisma();
@@ -181,6 +338,12 @@ async function main() {
     console.log(`Seed already applied for ${patientEmail} (family group: ${existingPatient.familyGroupId}). Ensuring Phase 2 vitals seed.`);
     if (existingPatient.familyGroup.patientProfile) {
       await seedDemoVitals(
+        prisma,
+        existingPatient.familyGroupId,
+        existingPatient.familyGroup.patientProfile.id,
+        existingPatient.id,
+      );
+      await seedDemoMedicines(
         prisma,
         existingPatient.familyGroupId,
         existingPatient.familyGroup.patientProfile.id,
@@ -267,6 +430,7 @@ async function main() {
   });
 
   await seedDemoVitals(prisma, result.groupId, result.patientId, result.patientUserId);
+  await seedDemoMedicines(prisma, result.groupId, result.patientId, result.patientUserId);
 
   console.log('\n=== Demo Family Seed Created ===');
   console.log(`Family Group ID: ${result.groupId}`);

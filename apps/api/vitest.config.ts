@@ -6,7 +6,13 @@ export default defineConfig({
     globals: false,
     testTimeout: 30000,
     hookTimeout: 60000,
-    singleFork: true,
+    fileParallelism: false,
     pool: 'forks',
+    poolOptions: {
+      forks: {
+        maxForks: 1,
+        minForks: 1,
+      },
+    },
   },
 });

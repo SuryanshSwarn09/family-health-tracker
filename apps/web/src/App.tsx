@@ -5,6 +5,8 @@ import { AuditLogPage } from './pages/AuditLogPage';
 import { ComingSoonPage } from './pages/ComingSoonPage';
 import { DashboardPage } from './pages/DashboardPage';
 import { FamilyPage } from './pages/FamilyPage';
+import { MedicineFormPage } from './pages/MedicineFormPage';
+import { MedicinesPage } from './pages/MedicinesPage';
 import { SettingsPage } from './pages/SettingsPage';
 import { VitalsPage } from './pages/VitalsPage';
 import { AcceptInvitePage } from './pages/auth/AcceptInvitePage';
@@ -66,7 +68,9 @@ export function App() {
         <Route path="/" element={<DashboardPage />} />
         <Route path="/vitals" element={<VitalsPage />} />
         <Route path="/trends" element={<ComingSoonPage title="Trends" phase={7} />} />
-        <Route path="/medicines" element={<ComingSoonPage title="Medicines" phase={3} />} />
+        <Route path="/medicines" element={<MedicinesPage />} />
+        <Route path="/medicines/new" element={<MedicineFormPage />} />
+        <Route path="/medicines/:id/edit" element={<MedicineFormPage />} />
         <Route path="/timetable" element={<ComingSoonPage title="Today's Timetable" phase={4} />} />
         <Route path="/stock" element={<ComingSoonPage title="Stock & Restock" phase={5} />} />
         <Route path="/alerts" element={<ComingSoonPage title="Alerts & Notifications" phase={6} />} />

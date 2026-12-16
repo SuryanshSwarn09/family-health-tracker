@@ -143,3 +143,58 @@ export interface VitalSummaryItemDto {
   vitalType: VitalTypeDto;
   latest: VitalReadingDto | null;
 }
+
+export interface ScheduleEntryDto {
+  id: string;
+  timeOfDay: string;
+  daysOfWeek: number[];
+  doseAmount: number;
+  isActive: boolean;
+}
+
+export interface StockSummaryDto {
+  id: string;
+  quantity: number;
+  unit: string;
+  reorderThresholdDays: number;
+  expiryDate: string | null;
+  pharmacy: string | null;
+}
+
+export interface MedicineDto {
+  id: string;
+  name: string;
+  genericName: string | null;
+  strength: string;
+  form: 'tablet' | 'capsule' | 'syrup' | 'injection' | 'drops' | 'other';
+  doseAmount: number;
+  doseUnit: string;
+  timing: 'before_food' | 'with_food' | 'after_food' | 'any_time';
+  instructions: string | null;
+  prescriber: string | null;
+  pharmacy: string | null;
+  startDate: string;
+  endDate: string | null;
+  status: 'active' | 'paused' | 'stopped';
+  notes: string | null;
+  hasPhoto: boolean;
+  photoUrl: string | null;
+  schedules: ScheduleEntryDto[];
+  stock: StockSummaryDto | null;
+  recordedBy: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface PausePeriodDto {
+  id: string;
+  medicineId: string | null;
+  medicineName: string | null;
+  startDate: string;
+  endDate: string;
+  reason: string;
+  createdBy: string;
+  createdByName: string;
+  createdAt: string;
+  cancelledAt: string | null;
+}

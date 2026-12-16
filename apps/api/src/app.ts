@@ -9,6 +9,7 @@ import { auditRouter } from './modules/audit/routes.js';
 import { authRouter } from './modules/auth/routes.js';
 import { devRouter } from './modules/dev/routes.js';
 import { familyRouter } from './modules/family/routes.js';
+import { medicinesRouter, pausesRouter } from './modules/medicines/routes.js';
 import { profileRouter } from './modules/profile/routes.js';
 import { vitalsRouter } from './modules/vitals/routes.js';
 
@@ -44,6 +45,8 @@ export function createApp() {
   app.use('/api/v1/auth', authRouter);
   app.use('/api/v1/family', familyRouter);
   app.use('/api/v1/vitals', vitalsRouter);
+  app.use('/api/v1/medicines', medicinesRouter);
+  app.use('/api/v1/pauses', pausesRouter);
   app.use('/api/v1', profileRouter);
   app.use('/api/v1/audit', auditRouter);
 

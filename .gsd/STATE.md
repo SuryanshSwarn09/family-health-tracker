@@ -1,9 +1,9 @@
 # STATE — Family Health & Medication Tracker
 
 ## Current Position
-- **Stage:** Phase 2 complete and verified; paused for user review before Phase 3.
-- **Last Completed:** Phase 2 — shared BP/unit helpers (13/13 tests), API vitals routes/CSV/crisis alerts (10/10 tests), 87 seeded readings across 30 days, VitalsPage + AddVitalModal + Dashboard quick BP + Settings BP thresholds/units.
-- **Next Action:** Upon user go-ahead, begin Phase 3 (Medicines CRUD, schedules, pause periods, AES-256-GCM encrypted photo storage).
+- **Stage:** Phase 3 complete and verified; paused for user review before Phase 4.
+- **Last Completed:** Phase 3 — AES-256-GCM storage drivers (local+S3), encrypted medicine photos (magic-byte check), medicines CRUD/schedules/stock atomic create, duplicate warning, pause periods with disclaimer, 3 seeded medicines + 1 pause, MedicinesPage/Form/PauseModal, 17/17 API+storage tests.
+- **Next Action:** Upon user go-ahead, begin Phase 4 (Auto-dose scheduler, timetable, weekly calendar, corrections, stock ledger reversals).
 
 ## Environment Facts
 - OS: Windows (PowerShell 5.1 — no `&&` / `||` chaining)
